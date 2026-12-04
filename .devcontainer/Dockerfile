@@ -1,16 +1,19 @@
 FROM ubuntu:24.04
 
-# Install conftest
 USER root
 
-RUN apt-get update && apt-get install -y gnupg software-properties-common curl
+RUN apt-get update && apt-get install -y gnupg software-properties-common curl jq
 
+# Install Conftest (bundles OPA 1.x, so policies use Rego v1 syntax)
+ARG CONFTEST_VERSION=0.69.0
+ARG CONFTEST_SHA256=96fc2fbf11f0afde51256647127e6f00a64ce839a4d9a0a1aef2426c0e6f4b3f
 RUN cd /tmp && \
-    curl -L -o conftest_0.45.0_Linux_x86_64.tar.gz https://github.com/open-policy-agent/conftest/releases/download/v0.45.0/conftest_0.45.0_Linux_x86_64.tar.gz && \
-    tar -xzf conftest_0.45.0_Linux_x86_64.tar.gz && \
+    curl -sSfL -o conftest.tar.gz https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz && \
+    echo "${CONFTEST_SHA256}  conftest.tar.gz" | sha256sum --check && \
+    tar -xzf conftest.tar.gz conftest && \
     mv conftest /usr/local/bin/conftest && \
     chmod +x /usr/local/bin/conftest && \
-    rm conftest_0.45.0_Linux_x86_64.tar.gz
+    rm conftest.tar.gz
 
 # Install Terraform
 RUN curl -fsSL https://apt.releases.hashicorp.com/gpg | gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg && \

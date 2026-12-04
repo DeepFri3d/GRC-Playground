@@ -110,7 +110,7 @@ terraform --version
 Still in your terminal:
 
 ```bash
-curl -L https://github.com/open-policy-agent/conftest/releases/download/v0.45.0/conftest_0.45.0_Linux_x86_64.tar.gz -o conftest.tar.gz
+curl -L https://github.com/open-policy-agent/conftest/releases/download/v0.69.0/conftest_0.69.0_Linux_x86_64.tar.gz -o conftest.tar.gz
 tar -xzf conftest.tar.gz
 sudo mv conftest /usr/local/bin/
 conftest --version
@@ -162,9 +162,8 @@ Create a `policy` folder, then create a file named `require_mfa.rego` and paste 
 ```rego
 package main
 
-deny[message] {
-  some i
-  user := input.users[i]
+deny contains message if {
+  some user in input.users
   user.role == "Administrator"
   not user.mfa_enabled
   message := sprintf("Admin user '%s' does not have MFA enabled.", [user.username])
@@ -172,9 +171,9 @@ deny[message] {
 ```
 
 #### Line-by-line Breakdown:
-- `package iam.security`: Defines a namespace to organize the policy
-- `deny[message] { ... }`: A rule that triggers if the condition inside is met
-- `input.users[_] == user`: Iterates over all users in the input
+- `package main`: Defines the namespace; Conftest checks `main` by default
+- `deny contains message if { ... }`: A rule that adds a message to the deny set when every condition inside is met
+- `some user in input.users`: Iterates over all users in the input
 - `user.role == "Administrator"`: Checks if the user is privileged
 - `not user.mfa_enabled`: Ensures MFA is enabled; this fails if it's false or missing
 - `message := ...`: Creates a message identifying the failing account
@@ -244,6 +243,8 @@ Update your Rego policy to also flag administrator accounts where:
 
 This ensures that incomplete or malformed configuration files are also caught, an essential GRC requirement.
 
+Answer: the policy in [policy/require_mfa.rego](./policy/require_mfa.rego) uses `not user.mfa_enabled == true`, which fails for `false`, `null`, a missing field, and even the string `"true"`. Its unit tests in [policy/require_mfa_test.rego](./policy/require_mfa_test.rego) prove each case; run them with `conftest verify`.
+
 ---
 
 ## FAQ
@@ -278,5 +279,5 @@ Here’s why this matters beyond passing a compliance checklist:
 ### Governance and Evidence
 - You now have automated enforcement **and** verifiable test results.
 - That output can be integrated into a pipeline, logged, and stored in your Body of Evidence (BOE).
-- This builds traceable, repeatable confidence that the system meets the requirements of NIST 800-53 AC-6(7).
+- This builds traceable, repeatable confidence that the system meets the requirements of NIST 800-53 IA-2(1).
 

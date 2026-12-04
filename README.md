@@ -37,11 +37,27 @@ This isn't your typical GRC content. We don’t do boring here.
 | 3     | [IAM Policy Audits](./Policy-As-Code/IAM-Policy-Audits/readme.md) | Enforce IAM policies  | Policy-as-Code
 | 4     | [MFA for Privileged Accounts](./Policy-As-Code/ia-2-1-enforcing-mfa-privileged-accounts/readme.md) | Enforce MFA for privileged accounts  | Policy-as-Code
 | 5     | [Control Mapping for Beginners](./Control-Mapping/Lab%2001-Control-Mapping-for-Beginners/readme.md) | Learn how to connect NIST 800  | Control Mapping
+| 6     | [AC-12 Session Timeout](./Policy-As-Code/ac-12/README.md) | Enforce a 15-minute idle session timeout and export CI evidence | Policy-as-Code
 
 
 
 More labs are in the works:  
 Policy as Code, Continuous Monitoring, Evidence Automation, and anything else GRC needs but never gets taught.
+
+---
+
+## Run Every Check at Once
+
+Each lab's finished policy has unit tests (`*_test.rego`) that prove it catches the insecure case and lets the secure one through. One script runs them all, then evaluates every lab's sample input and writes audit evidence to `evidence/`:
+
+```bash
+scripts/policy-labs.sh            # unit tests + evidence
+scripts/policy-labs.sh verify     # unit tests only
+```
+
+The evidence folder holds, for each sample input, Conftest's JSON and SARIF output, plus a `manifest.json` (timestamp, commit, tool version, NIST controls and a SHA-256 hash of every file) and a readable `summary.md`. The samples are deliberately insecure, so each one has an expected number of failures. If a sample stops failing, the script fails, because that means the control quietly stopped working.
+
+The [Policy labs workflow](./.github/workflows/policy-labs.yml) runs the same script on every push and pull request, adds the summary to the run page, and keeps the evidence as a downloadable artifact for 90 days.
 
 ---
 

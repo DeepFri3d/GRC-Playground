@@ -62,26 +62,41 @@ resource "null_resource" "example" {
 ```
 package main
 
-# Decode the embedded JSON string
-open_sg = decoded {
-  input.resource_changes[_].change.after.triggers["open_sg"] != ""
-  json.unmarshal(input.resource_changes[_].change.after.triggers["open_sg"], decoded)
+# Lab 02: Block security group rules that open admin ports to the internet.
+# Controls: AC-4, AC-6(9), SC-7, SC-7(5).
+#
+# Input: `terraform show -json tfplan.binary` output for sg.tf, where the
+# security group is JSON-encoded inside a null_resource trigger.
+
+admin_ports := {22: "SSH", 3389: "RDP"}
+
+public_cidrs := {"0.0.0.0/0", "::/0"}
+
+# Every security group found in the plan (a set, so several resources work).
+open_sgs contains sg if {
+	some rc in input.resource_changes
+	encoded := rc.change.after.triggers.open_sg
+	encoded != ""
+	sg := json.unmarshal(encoded)
 }
 
-# Deny if any ingress rule allows SSH from the public internet
-deny[msg] {
-  ing := open_sg.ingress[_]
-  ing.cidr_blocks[_] == "0.0.0.0/0"
-  ing.from_port == 22
-  msg := "Open SSH access (port 22) to the internet is not allowed."
+# A rule exposes a port when the port sits inside its from/to range.
+# Protocol "-1" means all traffic, so it exposes every port.
+exposes(rule, port) if {
+	rule.from_port <= port
+	port <= rule.to_port
 }
 
-# Deny if any ingress rule allows RDP from the public internet
-deny[msg] {
-  ing := open_sg.ingress[_]
-  ing.cidr_blocks[_] == "0.0.0.0/0"
-  ing.from_port == 3389
-  msg := "Open RDP access (port 3389) to the internet is not allowed."
+exposes(rule, _) if rule.protocol == "-1"
+
+deny contains msg if {
+	some sg in open_sgs
+	some rule in sg.ingress
+	some cidr in rule.cidr_blocks
+	cidr in public_cidrs
+	some port, name in admin_ports
+	exposes(rule, port)
+	msg := sprintf("Open %s access (port %d) to the internet is not allowed.", [name, port])
 }
 ```
 
@@ -111,6 +126,10 @@ terraform show -json tfplan.binary > input.json
 ```
 Now you'll have a file called input.json that Conftest will analyze.
 
+
+**What the policy checks:** it decodes every security group in the plan (not just the first), and a rule fails when its port range *includes* 22 or 3389. So `from_port = 0, to_port = 1024` is caught, as is protocol `-1` (all traffic) and the IPv6 "anywhere" range `::/0`.
+
+No Terraform handy? [sample-plan.json](./sample-plan.json) is a ready-made plan for the insecure `sg.tf`, so you can run `conftest test sample-plan.json` straight away. The policy's unit tests are in [policy/deny-open-sg_test.rego](./policy/deny-open-sg_test.rego); run them with `conftest verify`.
 
 ### Step 5: Test the Policy
 From the terminal inside your Codespace, run:
@@ -155,10 +174,7 @@ terraform plan -out=tfplan.binary
 terraform show -json tfplan.binary > input.json
 conftest test input.json --all-namespaces
 ```
-This time, you’ll see:
-```
-2 tests, 2 passed, 0 warnings, 0 failures, 0 exceptions
-```
+This time, you’ll see every test pass with `0 failures`.
 
 The policy allowed the secure config to pass. 
 
@@ -174,6 +190,6 @@ AC-6(9) – Least Privilege: Limitation on Access by Port: By denying public acc
 
 SC-7 – Boundary Protection: The policy enforces clear network boundaries by preventing open exposure to external sources. This is critical for segmenting systems and protecting internal components.
 
-SC-7(3) – Access Points: Deny by Default: Rather than allowing traffic by default, this policy requires explicit safe configuration. It aligns with deny-by-default principles foundational to zero-trust architectures.
+SC-7(5) – Deny by Default — Allow by Exception: Rather than allowing traffic by default, this policy requires explicit safe configuration. It aligns with deny-by-default principles foundational to zero-trust architectures.
 
 SI-4(20) – System Monitoring for Unauthorized Communications: While not a monitoring tool, the policy acts as a preventative measure by blocking high-risk misconfigurations before they occur—supporting broader monitoring and detection goals.
