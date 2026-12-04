@@ -134,7 +134,7 @@ Still in your terminal:
 ```bash
 mkdir -p ~/.local/bin
 curl -sSLf -o /tmp/conftest.tgz \
-  "https://github.com/open-policy-agent/conftest/releases/download/v0.62.0/conftest_0.62.0_Linux_x86_64.tar.gz"
+  "https://github.com/open-policy-agent/conftest/releases/download/v0.69.0/conftest_0.69.0_Linux_x86_64.tar.gz"
 tar -xzf /tmp/conftest.tgz -C /tmp
 mv /tmp/conftest ~/.local/bin/
 chmod +x ~/.local/bin/conftest
@@ -239,7 +239,7 @@ deny contains msg if {
 **Let’s break this down:**
 
 - `package main` — This names your policy. Think of it like a folder or namespace.
-- `deny[msg]` — This defines a rule that, if matched, denies the configuration and returns a message.
+- `deny contains msg if` — This defines a rule that, if matched, denies the configuration and returns a message.
 - `statement := input.resource.aws_iam_policy[_].policy.Statement[_]` —
 This pulls out each statement from the IAM policy block.`_` is a wildcard index — basically, "give me all the things in this list."
 - `statement.Action == "*"` — This checks if the statement uses an  action.
@@ -302,11 +302,11 @@ jobs:
   conftest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - name: Install Conftest
         run: |
-          wget <https://github.com/open-policy-agent/conftest/releases/download/v0.45.0/conftest_0.45.0_Linux_x86_64.tar.gz>
-          tar -xzf conftest_0.45.0_Linux_x86_64.tar.gz
+          curl -sSfL -o conftest.tar.gz https://github.com/open-policy-agent/conftest/releases/download/v0.69.0/conftest_0.69.0_Linux_x86_64.tar.gz
+          tar -xzf conftest.tar.gz conftest
           sudo mv conftest /usr/local/bin
       - name: Run Conftest
         run: conftest test bad-policy.json
@@ -314,6 +314,22 @@ jobs:
 ```
 
 This runs your Rego policy check every time code is pushed. It’s how you shift left like a champ.
+
+---
+
+## 7. Going Further: Check the Real Terraform
+
+Try running the simple policy from step 3 against `iam.tf` itself: `conftest test iam.tf`. It passes. Conftest reads the `.tf` file as text, so the policy is the unevaluated string `${jsonencode({...})}`, not a document the rules can look inside. A check that silently passes is worse than no check, because everyone believes the control is working.
+
+The finished policy in [policy/iam.rego](./policy/iam.rego) closes that gap:
+
+- It warns when it sees an unevaluated `jsonencode` expression, telling you to test the plan instead.
+- It reads real Terraform plans (`terraform plan -out=tfplan.binary && terraform show -json tfplan.binary > plan.json`), where the policy is a JSON string it can decode.
+- It catches `"Action": ["s3:GetObject", "*"]` written as a list, not just the single string `"*"`.
+- It ignores `Deny` statements, where a wildcard is a good thing.
+- It warns on service-wide wildcards such as `s3:*`.
+
+Its unit tests are in [policy/iam_test.rego](./policy/iam_test.rego). Run them with `conftest verify`.
 
 ---
 

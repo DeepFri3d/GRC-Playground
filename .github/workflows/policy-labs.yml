@@ -1,0 +1,48 @@
+name: Policy labs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CONFTEST_VERSION: 0.69.0
+  CONFTEST_SHA256: 96fc2fbf11f0afde51256647127e6f00a64ce839a4d9a0a1aef2426c0e6f4b3f
+
+jobs:
+  policy-labs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Conftest
+        run: |
+          curl -sSfL -o /tmp/conftest.tgz \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          echo "${CONFTEST_SHA256}  /tmp/conftest.tgz" | sha256sum --check
+          tar -xzf /tmp/conftest.tgz -C /tmp conftest
+          sudo mv /tmp/conftest /usr/local/bin/conftest
+          conftest --version
+
+      - name: Unit-test every policy
+        run: scripts/policy-labs.sh verify
+
+      - name: Evaluate sample inputs and collect evidence
+        run: scripts/policy-labs.sh evidence
+
+      - name: Publish evidence summary
+        if: always()
+        run: '[ -f evidence/summary.md ] && cat evidence/summary.md >> "$GITHUB_STEP_SUMMARY" || true'
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: policy-evidence-${{ github.sha }}
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: ignore

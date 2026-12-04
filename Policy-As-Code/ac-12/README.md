@@ -242,6 +242,12 @@ Rule 4a: if the value is a number and it’s greater than 900 seconds (15 minute
 Rule 4b: if the value is a string of digits (e.g., "1200") and it’s > 900, also fail. Real configs switch between numbers and strings; we support both so developers can’t sidestep the rule.
 
 
+### Closing the sidestep: rules 5 and 6
+
+Rules 1 to 4 have a gap. A value like `session_timeout: "15m"` or `"8 hours"` is a non-empty string that is neither `never` nor all digits, so none of them fire and the config passes. `0` (which many apps read as "disabled") passes too. The finished [ac-12.rego](./ac-12.rego) in this folder adds two rules: any string that is not a whole number of seconds fails, and any number of 0 or less fails. Its unit tests in [ac-12_test.rego](./ac-12_test.rego) cover every rule, including the cases above. Run them with `conftest verify --policy .`
+
+The tests are the part auditors like most: they show not only that the control caught one bad config, but that it was designed and checked against every way it could be bypassed.
+
 ### Best practices baked in:
 - Deny‑style with human‑readable messages → devs fix faster.
 - Handle mixed types (numbers and numeric strings).

@@ -45,7 +45,7 @@ This lab is perfect for beginners. No coding experience or tool setup required.
 ```
 package s3policy
 
-deny[message] {
+deny contains message if {
   input.resource_type == "aws_s3_bucket"
   input.acl == "public-read"
   message := "S3 buckets cannot be publicly readable (acl: public-read)"
@@ -133,6 +133,19 @@ The policy allowed the secure config to pass.
 
 This policy directly addresses critical security and compliance objectives by satisfying the following NIST SP 800-53 controls:
 
+AC-3 – Access enforcement: A public ACL grants read access to anyone on the internet, bypassing whatever access decisions the organisation made. Blocking it keeps access limited to approved principals.
+
 AC-6(10) – Automated enforcement of least privilege: This policy ensures that permissions for data storage are automatically restricted to the absolute minimum necessary. By preventing public access to storage buckets, it directly enforces the principle of least privilege, reducing the attack surface and mitigating risks associated with over-privileged access. This automated enforcement minimizes the potential for human error in configuring access controls.
 
-SC-12 – Preventing unauthorized public access: The core of this policy is to eliminate the possibility of data being unintentionally exposed to the public internet. By strictly prohibiting public buckets, it acts as a preventative measure against unauthorized disclosure of sensitive information. This control is vital for maintaining data confidentiality and integrity, protecting against data breaches, and ensuring compliance with privacy regulations.
+SC-7 – Boundary protection: The core of this policy is to eliminate the possibility of data being unintentionally exposed to the public internet. By strictly prohibiting public buckets, it acts as a preventative measure against unauthorized disclosure of sensitive information. This control is vital for maintaining data confidentiality and integrity, protecting against data breaches, and ensuring compliance with privacy regulations.
+
+
+## Going Further
+
+The finished policy in this folder ([deny-public-s3.rego](./deny-public-s3.rego)) also catches `public-read-write`, and it checks the four S3 Block Public Access settings returned by `aws s3api get-public-access-block` ([input.json](./input.json) is a sample of that output). Its unit tests live in [deny-public-s3_test.rego](./deny-public-s3_test.rego). Run them with:
+
+```
+conftest verify --policy .
+```
+
+Note that this policy uses `package s3`, not `package main`. Conftest only reads `main` by default, so without `--all-namespaces` the check passes silently. That is an easy way for a control to stop working without anyone noticing.

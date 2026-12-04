@@ -46,3 +46,21 @@ deny contains msg if {
     [to_number(val)],
   )
 }
+
+# 5) Any other string ("15m", "30 minutes") is not a number of seconds, so the
+#    limit cannot be verified. Without this rule such values passed silently.
+deny contains msg if {
+  val := input.application.settings.session_timeout
+  type_name(val) == "string"
+  not val in {"", "never"}
+  not regex.match("^[0-9]+$", val)
+  msg := sprintf("AC-12: 'session_timeout' value '%s' is not a whole number of seconds", [val])
+}
+
+# 6) Zero or negative usually means "disabled", which is the same as never.
+deny contains msg if {
+  val := input.application.settings.session_timeout
+  type_name(val) == "number"
+  val <= 0
+  msg := sprintf("AC-12: 'session_timeout' must be greater than 0 (got %v)", [val])
+}
