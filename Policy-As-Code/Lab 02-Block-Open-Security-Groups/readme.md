@@ -63,7 +63,7 @@ resource "null_resource" "example" {
 package main
 
 # Lab 02: Block security group rules that open admin ports to the internet.
-# Controls: AC-4, AC-6(9), SC-7, SC-7(5).
+# Controls: AC-4, AC-17, CM-7, SC-7 (see controls/catalog.yaml).
 #
 # Input: `terraform show -json tfplan.binary` output for sg.tf, where the
 # security group is JSON-encoded inside a null_resource trigger.
@@ -183,6 +183,8 @@ The policy allowed the secure config to pass.
 ### Compliance Mapping
 
 This policy directly addresses critical security and compliance objectives by satisfying the following NIST SP 800-53 controls:
+
+> **Mapping review:** the [control catalog](../../controls/catalog.yaml) maps this policy to AC-4, AC-17, CM-7 and SC-7. It records AC-6(9), SC-7(5) and SI-4(20) below as *disputed*, with the reason for each, because the policy doesn't implement them. Run `python3 scripts/control_coverage.py report` to see the effect on coverage.
 
 AC-4 – Information Flow Enforcement: This policy prevents unauthorized traffic by explicitly blocking open ingress rules. It enforces controlled access at the infrastructure layer, stopping unrestricted data flow into sensitive systems.
 

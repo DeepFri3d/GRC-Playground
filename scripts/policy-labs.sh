@@ -22,7 +22,7 @@ OUT="${EVIDENCE_DIR:-evidence}"
 # stopped working (for example, a policy in the wrong namespace passes silently).
 LABS=(
   "lab01-public-s3|AC-3 AC-6 SC-7|$PAC/Lab 01-Deny-Public-S3|deny-public-s3.rego|input.json:1"
-  "lab02-open-security-groups|AC-4 AC-6(9) SC-7 SC-7(5)|$PAC/Lab 02-Block-Open-Security-Groups|policy|sample-plan.json:1"
+  "lab02-open-security-groups|AC-4 AC-17 CM-7 SC-7|$PAC/Lab 02-Block-Open-Security-Groups|policy|sample-plan.json:1"
   "iam-policy-audits|AC-3 AC-6 AC-6(10)|$PAC/IAM-Policy-Audits|policy|bad-policy.json:2 iam.tf:0"
   "ia-2-1-mfa-privileged|IA-2(1)|$PAC/ia-2-1-enforcing-mfa-privileged-accounts|policy|iam_config.json:1"
   "ac-12-session-timeout|AC-12|$PAC/ac-12|ac-12.rego|ac-12-bad-config.yaml:1 ac-12-test-input.json:1"

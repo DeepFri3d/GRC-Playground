@@ -61,6 +61,19 @@ The [Policy labs workflow](./.github/workflows/policy-labs.yml) runs the same sc
 
 ---
 
+## Control Coverage
+
+[`controls/catalog.yaml`](./controls/catalog.yaml) maps every policy in this repo to the NIST SP 800-53 Rev. 5 controls it implements, with a rationale for each. A script turns it into a coverage report against a baseline:
+
+```bash
+python3 scripts/control_coverage.py report            # MODERATE baseline
+python3 scripts/control_coverage.py report --baseline low --family AC IA SC
+```
+
+Each control comes out as **automated** (a tested policy that CI runs and collects evidence for), **documented** (written down, nothing checks it) or **uncovered**. Controls that a lab README claims but the policy doesn't actually implement are listed as disputed, with the reason. CI also publishes the report and an OSCAL component definition with the evidence. See [controls/README.md](./controls/README.md).
+
+---
+
 ## Start Here
 
 New to GitHub? You’re not alone, and you’re not too late. Most GRC professionals weren’t handed a GitHub 101 course during onboarding. I get it.

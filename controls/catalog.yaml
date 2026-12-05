@@ -1,0 +1,140 @@
+# Control catalog: which NIST SP 800-53 Rev. 5 controls each policy in this
+# repo implements, and how.
+#
+# Run `python3 scripts/control_coverage.py report` to see coverage against a
+# baseline, and `... check` to validate this file. See controls/README.md.
+#
+# implementation:
+#   automated   a Rego policy enforces it. It only counts as automated in the
+#               report when the policy has unit tests and its lab is wired into
+#               scripts/policy-labs.sh with the same controls, so that CI
+#               produces evidence for it. Otherwise it is reported as documented.
+#   documented  written down (a procedure, a narrative, a lab write-up) but
+#               nothing checks it.
+#
+# disputed: controls a README claims for a policy that the policy does not
+# actually implement. They are kept here, with the reason, so the claim is
+# reviewed instead of silently dropped. They never count as coverage.
+
+schema_version: 1
+framework: NIST SP 800-53 Rev. 5
+default_baseline: moderate
+
+policies:
+  - id: lab01-public-s3
+    title: Deny public S3 buckets
+    implementation: automated
+    policy: Policy-As-Code/Lab 01-Deny-Public-S3/deny-public-s3.rego
+    tests:
+      - Policy-As-Code/Lab 01-Deny-Public-S3/deny-public-s3_test.rego
+    docs: Policy-As-Code/Lab 01-Deny-Public-S3/README.md
+    evidence_lab: lab01-public-s3
+    controls:
+      - id: AC-3
+        rationale: Rejects bucket ACLs and Block Public Access settings that would grant anonymous access, so only approved authorizations reach the data.
+      - id: AC-6
+        rationale: Storage access is limited to named principals rather than everyone.
+      - id: SC-7
+        rationale: Keeps buckets off the public internet boundary unless explicitly allowed.
+    disputed:
+      - id: AC-6(10)
+        claimed_in: Policy-As-Code/Lab 01-Deny-Public-S3/README.md
+        reason: AC-6(10) is about stopping non-privileged users from running privileged functions. Public bucket access is a data-exposure issue, already covered by AC-3 and SC-7.
+
+  - id: lab02-open-security-groups
+    title: Block security groups that open SSH or RDP to the internet
+    implementation: automated
+    policy: Policy-As-Code/Lab 02-Block-Open-Security-Groups/policy/deny-open-sg.rego
+    tests:
+      - Policy-As-Code/Lab 02-Block-Open-Security-Groups/policy/deny-open-sg_test.rego
+    docs: Policy-As-Code/Lab 02-Block-Open-Security-Groups/readme.md
+    evidence_lab: lab02-open-security-groups
+    controls:
+      - id: AC-4
+        rationale: Blocks inbound flows from 0.0.0.0/0 and ::/0 to administrative ports.
+      - id: AC-17
+        rationale: SSH and RDP are remote access paths; the policy stops them being exposed to any internet host.
+      - id: CM-7
+        rationale: Restricts the ports and protocols reachable from the internet (least functionality).
+      - id: SC-7
+        rationale: Enforces the network boundary at the security group for admin ports.
+    disputed:
+      - id: AC-6(9)
+        claimed_in: Policy-As-Code/Lab 02-Block-Open-Security-Groups/readme.md
+        reason: AC-6(9) is "Log Use of Privileged Functions". The policy blocks ports and logs nothing. The README's "limitation on access by port" wording is not this control.
+      - id: SC-7(5)
+        claimed_in: Policy-As-Code/Lab 02-Block-Open-Security-Groups/readme.md
+        reason: Deny-by-default/allow-by-exception needs every allowed flow to be an approved exception. The policy only denies two ports, so anything else open to the internet still passes.
+      - id: SI-4(20)
+        claimed_in: Policy-As-Code/Lab 02-Block-Open-Security-Groups/readme.md
+        reason: SI-4(20) is monitoring of privileged users. A preventive config check is not monitoring.
+
+  - id: iam-policy-audits
+    title: No wildcard actions or resources in IAM Allow statements
+    implementation: automated
+    policy: Policy-As-Code/IAM-Policy-Audits/policy/iam.rego
+    tests:
+      - Policy-As-Code/IAM-Policy-Audits/policy/iam_test.rego
+    docs: Policy-As-Code/IAM-Policy-Audits/readme.md
+    evidence_lab: iam-policy-audits
+    controls:
+      - id: AC-3
+        rationale: Every Allow statement must name the actions and resources it authorizes.
+      - id: AC-6
+        rationale: Rejects "*" grants, the most common way least privilege is lost in AWS.
+      - id: AC-6(10)
+        rationale: Action "*" includes iam:* and other privileged functions, so blocking it stops them being handed to non-privileged principals by accident. Partial on its own; it does not check which principals hold privileged actions.
+    disputed:
+      - id: AC-2(12)
+        claimed_in: Policy-As-Code/IAM-Policy-Audits/readme.md
+        reason: Account monitoring for atypical usage needs runtime activity data. This is a static check of policy documents.
+      - id: AC-2(13)
+        claimed_in: Policy-As-Code/IAM-Policy-Audits/readme.md
+        reason: Disabling accounts of high-risk individuals is a personnel/account process, unrelated to policy wildcards.
+      - id: AC-3(4)
+        claimed_in: Policy-As-Code/IAM-Policy-Audits/readme.md
+        reason: The README describes AC-3(4) as separation of duties, but AC-3(4) is Discretionary Access Control. Separation of duties is AC-5, and this policy doesn't check it either.
+      - id: AC-4
+        claimed_in: Policy-As-Code/IAM-Policy-Audits/readme.md
+        reason: AC-4 governs information flow between systems. IAM permissions decide who may act, which is AC-3/AC-6.
+      - id: AC-6(1)
+        claimed_in: Policy-As-Code/IAM-Policy-Audits/readme.md
+        reason: Needs a defined list of security functions and who may use them. The policy treats all actions alike.
+      - id: AC-6(9)
+        claimed_in: Policy-As-Code/IAM-Policy-Audits/readme.md
+        reason: AC-6(9) is logging of privileged function use. Nothing here logs.
+      - id: AC-22
+        claimed_in: Policy-As-Code/IAM-Policy-Audits/readme.md
+        reason: AC-22 is about reviewing content before it is posted publicly, not IAM access to logs.
+
+  - id: ia-2-1-mfa-privileged
+    title: MFA required for administrator accounts
+    implementation: automated
+    policy: Policy-As-Code/ia-2-1-enforcing-mfa-privileged-accounts/policy/require_mfa.rego
+    tests:
+      - Policy-As-Code/ia-2-1-enforcing-mfa-privileged-accounts/policy/require_mfa_test.rego
+    docs: Policy-As-Code/ia-2-1-enforcing-mfa-privileged-accounts/readme.md
+    evidence_lab: ia-2-1-mfa-privileged
+    controls:
+      - id: IA-2(1)
+        rationale: Fails any Administrator account whose mfa_enabled is not true.
+
+  - id: ac-12-session-timeout
+    title: Session timeout of at most 15 minutes
+    implementation: automated
+    policy: Policy-As-Code/ac-12/ac-12.rego
+    tests:
+      - Policy-As-Code/ac-12/ac-12_test.rego
+    docs: Policy-As-Code/ac-12/README.md
+    evidence_lab: ac-12-session-timeout
+    controls:
+      - id: AC-12
+        rationale: Requires session_timeout to be set, not "never", and no more than 900 seconds.
+
+  - id: control-mapping-ac-3
+    title: AC-3 control breakdown (Vault and GitLab access enforcement)
+    implementation: documented
+    docs: Control-Mapping/Lab 01-Control-Mapping-for-Beginners/AC-3_Control_Breakdown.md
+    controls:
+      - id: AC-3
+        rationale: Describes how Vault and GitLab enforce access in the example pipeline. Nothing tests those tools' settings, and it notes offboarding is manual.

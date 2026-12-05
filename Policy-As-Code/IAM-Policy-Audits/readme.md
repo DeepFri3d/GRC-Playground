@@ -63,6 +63,8 @@ No AWS credentials, no fancy tooling. Just GitHub Codespaces and your brain.
 
 Each of these NIST 800-53 controls has something to say about access management, traceability, and role enforcement. This lab covers:
 
+> **Mapping review:** the [control catalog](../../controls/catalog.yaml) maps the policy to AC-3, AC-6 and AC-6(10). The other controls listed here are recorded as *disputed*, each with a reason, because the policy doesn't check them. Run `python3 scripts/control_coverage.py report` to see them.
+
 - **AC-2(12)** – Avoids shared or overly broad policies that obscure individual accountability
 - **AC-2(13)** – Supports traceability by requiring scoped, assignable permissions
 - **AC-3** – Enforce access control decisions
