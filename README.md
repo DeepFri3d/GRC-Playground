@@ -40,6 +40,12 @@ This isn't your typical GRC content. We don’t do boring here.
 
 
 
+### Evidence Automation
+
+| Lab # | Title | Description | Category |
+|-------|-------|-------------|----------|
+| 1 | [GitHub Branch Protection Evidence](./Evidence-Automation/Lab%2001-GitHub-Branch-Protection/README.md) | Pull live branch protection settings from the GitHub API, check them with Rego and keep signed, timestamped evidence | Evidence Automation |
+
 More labs are in the works:  
 Policy as Code, Continuous Monitoring, Evidence Automation, and anything else GRC needs but never gets taught.
 

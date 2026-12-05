@@ -1,0 +1,10 @@
+{
+  "repository": {"full_name": "example/repo", "default_branch": "main", "visibility": "public"},
+  "branch": "main",
+  "classic_protection": {
+    "status": 404,
+    "body": {"message": "Branch not protected", "documentation_url": "https://docs.github.com/rest/branches/branch-protection#get-branch-protection", "status": "404"}
+  },
+  "branch_rules": {"status": 200, "body": []},
+  "rulesets": {}
+}

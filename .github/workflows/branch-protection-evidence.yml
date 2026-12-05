@@ -1,0 +1,113 @@
+name: Branch protection evidence
+
+# Daily live check of this repository's default-branch protection (NIST 800-53
+# CM-3, CM-5, AC-5, AC-6), kept as a signed, hashed evidence artifact.
+#
+# Reading classic branch protection needs Administration: read, which the
+# built-in GITHUB_TOKEN cannot have. Add a fine-grained personal access token
+# with read-only "Administration" and "Metadata" on this repository as the
+# secret BRANCH_PROTECTION_TOKEN. Without it the run still reads rulesets and
+# reports that classic protection could not be verified.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Evidence-Automation/**"
+      - ".github/workflows/branch-protection-evidence.yml"
+  pull_request:
+    paths:
+      - "Evidence-Automation/**"
+      - ".github/workflows/branch-protection-evidence.yml"
+
+permissions:
+  contents: read
+
+env:
+  LAB: Evidence-Automation/Lab 01-GitHub-Branch-Protection
+  CONFTEST_VERSION: 0.69.0
+  CONFTEST_SHA256: 96fc2fbf11f0afde51256647127e6f00a64ce839a4d9a0a1aef2426c0e6f4b3f
+
+jobs:
+  policy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Conftest
+        run: |
+          curl -sSfL -o /tmp/conftest.tgz \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          echo "${CONFTEST_SHA256}  /tmp/conftest.tgz" | sha256sum --check
+          tar -xzf /tmp/conftest.tgz -C /tmp conftest
+          sudo mv /tmp/conftest /usr/local/bin/conftest
+          conftest --version
+
+      - name: Unit-test the policy
+        run: conftest verify --policy "$LAB/policy"
+
+      - name: Check the sample inputs give the expected result
+        run: |
+          check() {
+            local got
+            got=$(conftest test "$LAB/samples/$1" --policy "$LAB/policy" --data "$LAB/data" --no-fail -o json \
+              | jq -r '[.[].failures[]?.metadata.check] | sort | join(",")')
+            echo "$1: [$got]"
+            [[ "$got" == "$2" ]] || { echo "::error::$1: expected [$2], got [$got]"; return 1; }
+          }
+          check classic-compliant.json ""
+          check ruleset-compliant.json ""
+          check unprotected.json branch-protected
+          check token-without-admin.json evidence-readable
+
+  collect:
+    # Live collection only runs on the default branch, never for pull requests.
+    if: github.event_name != 'pull_request'
+    needs: policy-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # sign the evidence attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Conftest
+        run: |
+          curl -sSfL -o /tmp/conftest.tgz \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          echo "${CONFTEST_SHA256}  /tmp/conftest.tgz" | sha256sum --check
+          tar -xzf /tmp/conftest.tgz -C /tmp conftest
+          sudo mv /tmp/conftest /usr/local/bin/conftest
+          conftest --version
+
+
+      - name: Collect and evaluate evidence
+        id: collect
+        env:
+          GITHUB_TOKEN: ${{ secrets.BRANCH_PROTECTION_TOKEN || github.token }}
+          EVIDENCE_DIR: ${{ runner.temp }}/evidence
+        run: |
+          "$LAB/collect.sh" --no-fail
+          cat "$(sed -n 's/^evidence_dir=//p' "$GITHUB_OUTPUT")/summary.md" >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Attest the evidence files
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ steps.collect.outputs.evidence_dir }}/manifest.json
+
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: branch-protection-evidence-${{ github.run_id }}
+          path: ${{ steps.collect.outputs.evidence_dir }}
+          retention-days: 90
+
+      - name: Fail when the branch is not compliant
+        if: steps.collect.outputs.result != 'compliant'
+        run: |
+          echo "::error::Default branch protection is ${{ steps.collect.outputs.result }}; see the job summary"
+          exit 1
