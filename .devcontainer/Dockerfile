@@ -2,7 +2,7 @@ FROM ubuntu:24.04
 
 USER root
 
-RUN apt-get update && apt-get install -y gnupg software-properties-common curl jq
+RUN apt-get update && apt-get install -y gnupg software-properties-common curl jq python3 python3-yaml
 
 # Install Conftest (bundles OPA 1.x, so policies use Rego v1 syntax)
 ARG CONFTEST_VERSION=0.69.0

@@ -1,7 +1,7 @@
 package main
 
 # Lab 02: Block security group rules that open admin ports to the internet.
-# Controls: AC-4, AC-6(9), SC-7, SC-7(5).
+# Controls: AC-4, AC-17, CM-7, SC-7 (see controls/catalog.yaml).
 #
 # Input: `terraform show -json tfplan.binary` output for sg.tf, where the
 # security group is JSON-encoded inside a null_resource trigger.

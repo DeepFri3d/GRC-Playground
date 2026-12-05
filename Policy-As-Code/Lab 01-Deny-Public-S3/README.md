@@ -133,6 +133,8 @@ The policy allowed the secure config to pass.
 
 This policy directly addresses critical security and compliance objectives by satisfying the following NIST SP 800-53 controls:
 
+> **Mapping review:** the [control catalog](../../controls/catalog.yaml) maps this policy to AC-3, AC-6 and SC-7, and records AC-6(10) as *disputed*: that enhancement is about non-privileged users running privileged functions, not public data exposure.
+
 AC-3 – Access enforcement: A public ACL grants read access to anyone on the internet, bypassing whatever access decisions the organisation made. Blocking it keeps access limited to approved principals.
 
 AC-6(10) – Automated enforcement of least privilege: This policy ensures that permissions for data storage are automatically restricted to the absolute minimum necessary. By preventing public access to storage buckets, it directly enforces the principle of least privilege, reducing the attack surface and mitigating risks associated with over-privileged access. This automated enforcement minimizes the potential for human error in configuring access controls.
