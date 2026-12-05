@@ -1,0 +1,23 @@
+{
+  "repository": {"full_name": "example/repo", "default_branch": "main", "visibility": "public"},
+  "branch": "main",
+  "classic_protection": {
+    "status": 404,
+    "body": {"message": "Branch not protected", "documentation_url": "https://docs.github.com/rest/branches/branch-protection#get-branch-protection", "status": "404"}
+  },
+  "branch_rules": {
+    "status": 200,
+    "body": [
+      {"type": "deletion", "ruleset_source_type": "Repository", "ruleset_source": "example/repo", "ruleset_id": 42},
+      {"type": "non_fast_forward", "ruleset_source_type": "Repository", "ruleset_source": "example/repo", "ruleset_id": 42},
+      {"type": "required_signatures", "ruleset_source_type": "Repository", "ruleset_source": "example/repo", "ruleset_id": 42},
+      {"type": "pull_request", "ruleset_source_type": "Repository", "ruleset_source": "example/repo", "ruleset_id": 42,
+       "parameters": {"required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true, "require_code_owner_review": true, "require_last_push_approval": false, "required_review_thread_resolution": true}},
+      {"type": "required_status_checks", "ruleset_source_type": "Repository", "ruleset_source": "example/repo", "ruleset_id": 42,
+       "parameters": {"strict_required_status_checks_policy": true, "required_status_checks": [{"context": "policy-labs"}]}}
+    ]
+  },
+  "rulesets": {
+    "42": {"status": 200, "body": {"id": 42, "name": "Protect main", "target": "branch", "enforcement": "active", "bypass_actors": []}}
+  }
+}
